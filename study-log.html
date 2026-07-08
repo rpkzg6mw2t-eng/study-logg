@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Study Log</title>
+
+<!-- iOS "Add to Home Screen" support -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Study Log" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#FAFAFA" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/recharts/umd/Recharts.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+
+<style>
+  html, body { background: #FAFAFA; overscroll-behavior-y: none; }
+  * { -webkit-tap-highlight-color: transparent; }
+  input, select, textarea, button { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, Fragment } = React;
+const {
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, LabelList,
+} = Recharts;
+
+/* ---------------------------------------------------------------------- */
+/* Minimal inline icons (no external icon library needed)                 */
+/* ---------------------------------------------------------------------- */
+
+function Svg({ size = 18, color = "currentColor", children }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}
+const IconPlus = (p) => <Svg {...p}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></Svg>;
+const IconX = (p) => <Svg {...p}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></Svg>;
+const IconTrash = (p) => <Svg {...p}><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></Svg>;
+const IconPencil = (p) => <Svg {...p}><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" /></Svg>;
+const IconBook = (p) => <Svg {...p}><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" /><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></Svg>;
+const IconCalendar = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></Svg>;
+const IconNotebook = (p) => <Svg {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><line x1="8" y1="7.5" x2="16" y2="7.5" /><line x1="8" y1="11.5" x2="16" y2="11.5" /><line x1="8" y1="15.5" x2="12.5" y2="15.5" /></Svg>;
+const IconSettings = (p) => <Svg {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></Svg>;
+const IconDownload = (p) => <Svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></Svg>;
+const IconUpload = (p) => <Svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></Svg>;
+
+/* ---------------------------------------------------------------------- */
+/* Constants                                                              */
+/* ---------------------------------------------------------------------- */
+
+const MONTHS = [
+  { key: "2026-07", label: "Jul", sub: "2026" },
+  { key: "2026-08", label: "Aug", sub: "2026" },
+  { key: "2026-09", label: "Sep", sub: "2026" },
+  { key: "2026-10", label: "Oct", sub: "2026" },
+  { key: "2026-11", label: "Nov", sub: "2026" },
+];
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const PAPER_TAGS = ["P1", "P2", "P4", "P6"];
+const DURATION_CHIPS = [15, 30, 45, 60, 90, 120];
+const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+const MORANDI = [
+  "#A7967E", "#8C9A8A", "#9CAEBB", "#B69B9B", "#A6A17C",
+  "#8E8FA3", "#BFAF9E", "#7E9B94", "#B0847A", "#9B8AA0",
+];
+
+const PYP_COLOR = "#1A1A1A";
+const REV_COLOR = "#8A8A8A";
+const INK = "#1A1A1A";
+const PAPER = "#FAFAFA";
+const RULE = "#DDDDDD";
+const CARD = "#FFFFFF";
+const MUTED = "#6E6E6E";
+const FAINT = "#9A9A9A";
+const DANGER = "#3A3A3A";
+
+const STORAGE_KEY = "study-tracker-data-v1";
+
+/* ---------------------------------------------------------------------- */
+/* Helpers                                                                */
+/* ---------------------------------------------------------------------- */
+
+const pad = (n) => (n < 10 ? "0" + n : "" + n);
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function parseISO(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function shiftDateISO(iso, days) {
+  const d = parseISO(iso);
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function formatDateLabel(iso) {
+  const d = parseISO(iso);
+  const mLabel = MONTHS.find((m) => m.key === iso.slice(0, 7))?.label || d.getMonth() + 1;
+  return `${mLabel} ${d.getDate()}, ${WEEKDAYS[d.getDay()]}`;
+}
+function formatMinutes(mins) {
+  mins = Math.round(mins || 0);
+  if (mins <= 0) return "0m";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+function mondayOf(date) {
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  const monday = new Date(date);
+  monday.setDate(date.getDate() + diff);
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
+function weekKeyOf(iso) {
+  const m = mondayOf(parseISO(iso));
+  return `${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(m.getDate())}`;
+}
+function weekLabelOf(weekKey) {
+  const start = parseISO(weekKey);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return `${start.getMonth() + 1}/${start.getDate()} - ${end.getMonth() + 1}/${end.getDate()}`;
+}
+function monthLabel(monthKey) {
+  const found = MONTHS.find((m) => m.key === monthKey);
+  return found ? `${found.label} ${found.sub}` : monthKey;
+}
+function defaultData() {
+  return {
+    subjects: [],
+    revisionTopics: {},
+    entries: [],
+    goals: { daily: 60, weekly: 420, monthly: 1800 },
+    notes: {},
+    subjectProficiency: {},
+    topicProficiency: {},
+    subjectWeeklyGoals: {},
+  };
+}
+function currentMonthKeyInRange() {
+  const t = todayISO().slice(0, 7);
+  const found = MONTHS.find((m) => m.key === t);
+  return found ? found.key : MONTHS[0].key;
+}
+function tagLabel(tag) { return tag === "pyp" ? "PYP" : "Revision"; }
+function getSubjectColor(subjects, subject) {
+  const idx = subjects.indexOf(subject);
+  return MORANDI[idx >= 0 ? idx % MORANDI.length : 0];
+}
+function tint(hex, amount) {
+  const num = parseInt(hex.slice(1), 16);
+  let r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+  r = Math.round(r + (255 - r) * amount);
+  g = Math.round(g + (255 - g) * amount);
+  b = Math.round(b + (255 - b) * amount);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Local storage backend                                                  */
+/* ---------------------------------------------------------------------- */
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return { ...defaultData(), ...JSON.parse(raw) };
+  } catch (e) { console.error("load failed", e); }
+  return defaultData();
+}
+function saveData(next) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    return true;
+  } catch (e) {
+    console.error("save failed", e);
+    return false;
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Small shared UI pieces                                                 */
+/* ---------------------------------------------------------------------- */
+
+function Chip({ active, onClick, children, color, dot }) {
+  return (
+    <button onClick={onClick}
+      style={{
+        borderColor: active ? (color || INK) : RULE,
+        backgroundColor: active ? (color || INK) : "#fff",
+        color: active ? "#fff" : INK,
+      }}
+      className="px-3 py-1.5 rounded-full border text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-1.5">
+      {dot && !active && color && (
+        <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
+      )}
+      {children}
+    </button>
+  );
+}
+
+function SectionCard({ title, eyebrow, children, right }) {
+  return (
+    <div className="rounded-2xl p-4 mb-4" style={{ backgroundColor: CARD, border: `1px solid ${RULE}` }}>
+      {(title || eyebrow) && (
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            {eyebrow && <div className="text-[11px] tracking-widest uppercase font-semibold mb-0.5" style={{ color: FAINT }}>{eyebrow}</div>}
+            {title && <h3 className="text-base font-bold" style={{ color: INK }}>{title}</h3>}
+          </div>
+          {right}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function MonthChips({ monthKey, setMonthKey }) {
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-1 mb-4 -mx-1 px-1">
+      {MONTHS.map((m) => (
+        <button key={m.key} onClick={() => setMonthKey(m.key)}
+          className="flex-shrink-0 rounded-xl px-3 py-2 text-center transition-colors"
+          style={{
+            backgroundColor: monthKey === m.key ? INK : "#fff",
+            border: `1px solid ${monthKey === m.key ? INK : RULE}`,
+            color: monthKey === m.key ? "#fff" : INK,
+            minWidth: 58,
+          }}>
+          <div className="text-[10px] tracking-wider opacity-70">{m.sub}</div>
+          <div className="text-sm font-bold">{m.label}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RankSelect({ value, onChange }) {
+  return (
+    <select value={value || ""} onChange={(e) => onChange(e.target.value ? parseInt(e.target.value, 10) : null)}
+      className="text-xs rounded-md px-1.5 py-1" style={{ border: `1px solid ${RULE}`, color: INK, backgroundColor: "#fff" }}>
+      <option value="">Rank</option>
+      {RANKS.map((n) => <option key={n} value={n}>{n}</option>)}
+    </select>
+  );
+}
+
+function GoalRing({ percent, size = 92, minutesDone, minutesGoal }) {
+  const stroke = 9;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(percent, 100));
+  const offset = circumference - (clamped / 100) * circumference;
+  const color = percent >= 100 ? "#1A1A1A" : "#8A8A8A";
+  return (
+    <div className="flex flex-col items-center">
+      <svg width={size} height={size}>
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke={RULE} strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke={color} strokeWidth={stroke} fill="none"
+          strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: "stroke-dashoffset 0.4s ease" }} />
+        <text x="50%" y="47%" textAnchor="middle" dy="0.35em" fontSize="20" fontWeight="800" fill={INK}>{Math.round(percent)}%</text>
+        <text x="50%" y="68%" textAnchor="middle" fontSize="9" fill={FAINT}>of goal</text>
+      </svg>
+      <div className="text-xs mt-1 text-center" style={{ color: MUTED }}>{formatMinutes(minutesDone)} / {formatMinutes(minutesGoal)}</div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Today vs Yesterday bar chart                                          */
+/* ---------------------------------------------------------------------- */
+
+function TodayVsYesterday({ data }) {
+  const todayI = todayISO();
+  const yestI = shiftDateISO(todayI, -1);
+  const todayTotal = data.entries.filter((e) => e.date === todayI).reduce((s, e) => s + e.minutes, 0);
+  const yestTotal = data.entries.filter((e) => e.date === yestI).reduce((s, e) => s + e.minutes, 0);
+
+  let pctLabel, pctColor;
+  if (yestTotal > 0) {
+    const pct = Math.round(((todayTotal - yestTotal) / yestTotal) * 100);
+    pctLabel = `${pct >= 0 ? "+" : ""}${pct}% vs yesterday`;
+    pctColor = INK;
+  } else if (todayTotal > 0) {
+    pctLabel = "No entries logged yesterday"; pctColor = MUTED;
+  } else {
+    pctLabel = "No entries logged yet today"; pctColor = FAINT;
+  }
+  const chartData = [{ name: "Yesterday", value: yestTotal }, { name: "Today", value: todayTotal }];
+
+  return (
+    <SectionCard eyebrow="Quick glance" title="Today vs Yesterday">
+      <ResponsiveContainer width="100%" height={150}>
+        <BarChart data={chartData} margin={{ top: 20, right: 8, left: 8, bottom: 0 }}>
+          <XAxis dataKey="name" tick={{ fontSize: 12, fill: MUTED }} axisLine={false} tickLine={false} />
+          <YAxis hide />
+          <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={48}>
+            <Cell fill={RULE} /><Cell fill={INK} />
+            <LabelList dataKey="value" position="top" formatter={(v) => formatMinutes(v)} style={{ fontSize: 11, fill: INK, fontWeight: 600 }} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="text-center text-sm font-semibold mt-1" style={{ color: pctColor }}>{pctLabel}</div>
+    </SectionCard>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Drilldown Pie chart                                                    */
+/* ---------------------------------------------------------------------- */
+
+function aggregate(entries, keyFn, nameFn) {
+  const map = new Map();
+  for (const e of entries) {
+    const k = keyFn(e);
+    if (!map.has(k)) map.set(k, 0);
+    map.set(k, map.get(k) + e.minutes);
+  }
+  return Array.from(map.entries()).map(([k, v]) => ({ key: k, name: nameFn ? nameFn(k) : k, value: v })).sort((a, b) => b.value - a.value);
+}
+
+function DrilldownPie({ entries, subjects, topicProficiency }) {
+  const [path, setPath] = useState([]);
+  useEffect(() => { setPath([]); }, [entries]);
+
+  const scoped = useMemo(() => {
+    if (path.length === 0) return entries;
+    if (path.length === 1) return entries.filter((e) => e.subject === path[0]);
+    return entries.filter((e) => e.subject === path[0] && e.tag === path[1]);
+  }, [entries, path]);
+
+  const total = scoped.reduce((s, e) => s + e.minutes, 0);
+
+  const pieData = useMemo(() => {
+    if (path.length === 0) return aggregate(scoped, (e) => e.subject);
+    if (path.length === 1) return aggregate(scoped, (e) => e.tag, tagLabel);
+    return aggregate(scoped, (e) => e.subTag);
+  }, [scoped, path]);
+
+  if (entries.length === 0) return <div className="py-10 text-center text-sm" style={{ color: FAINT }}>No data yet</div>;
+
+  const canDrill = path.length < 2;
+  const showRankBadge = path.length === 2 && path[1] === "revision";
+  const subjectColor = path.length >= 1 ? getSubjectColor(subjects, path[0]) : null;
+
+  const colorFor = (item, idx) => {
+    if (path.length === 0) return getSubjectColor(subjects, item.key);
+    if (path.length === 1) return item.key === "pyp" ? subjectColor : tint(subjectColor, 0.45);
+    return tint(subjectColor, Math.min(0.7, idx * 0.14));
+  };
+  const rankFor = (topic) => (topicProficiency[path[0]] || {})[topic];
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-2 text-xs flex-wrap">
+        <button onClick={() => setPath([])} className="font-semibold" style={{ color: path.length === 0 ? INK : FAINT }}>All</button>
+        {path.map((p, i) => (
+          <Fragment key={i}>
+            <span style={{ color: RULE }}>›</span>
+            <button onClick={() => setPath(path.slice(0, i + 1))} className="font-semibold" style={{ color: i === path.length - 1 ? INK : FAINT }}>
+              {i === 1 ? tagLabel(p) : p}
+            </button>
+          </Fragment>
+        ))}
+      </div>
+
+      {pieData.length === 0 ? (
+        <div className="py-10 text-center text-sm" style={{ color: FAINT }}>No data yet</div>
+      ) : (
+        <>
+          <ResponsiveContainer width="100%" height={220}>
+            <PieChart>
+              <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={45} outerRadius={85} paddingAngle={2}
+                onClick={(_, idx) => { if (!canDrill) return; const item = pieData[idx]; setPath([...path, item.key]); }}
+                label={({ percent }) => `${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                {pieData.map((item, idx) => (
+                  <Cell key={item.key} fill={colorFor(item, idx)} stroke="#fff" strokeWidth={1} cursor={canDrill ? "pointer" : "default"} />
+                ))}
+              </Pie>
+              <Tooltip formatter={(v) => formatMinutes(v)} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="space-y-1.5 mt-1">
+            {pieData.map((item, idx) => (
+              <button key={item.key} onClick={() => canDrill && setPath([...path, item.key])}
+                className="w-full flex items-center justify-between text-sm px-1 py-1 rounded-lg" style={{ cursor: canDrill ? "pointer" : "default" }}>
+                <span className="flex items-center gap-2">
+                  <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: colorFor(item, idx), border: `1px solid ${RULE}` }} />
+                  <span style={{ color: INK }}>{item.name}</span>
+                  {showRankBadge && rankFor(item.key) && (
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ backgroundColor: PAPER, color: MUTED, border: `1px solid ${RULE}` }}>
+                      R{rankFor(item.key)}
+                    </span>
+                  )}
+                </span>
+                <span style={{ color: MUTED }}>{formatMinutes(item.value)} · {total ? Math.round((item.value / total) * 100) : 0}%</span>
+              </button>
+            ))}
+          </div>
+          {canDrill && <div className="text-[11px] text-center mt-2" style={{ color: FAINT }}>Tap a slice or row to drill down</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Log Tab                                                                */
+/* ---------------------------------------------------------------------- */
+
+function LogTab({ data, addEntry, deleteEntry, addTopic, goToSettings }) {
+  const [date, setDate] = useState(todayISO());
+  const [showDate, setShowDate] = useState(false);
+  const [subject, setSubject] = useState(null);
+  const [tag, setTag] = useState(null);
+  const [subTag, setSubTag] = useState(null);
+  const [minutes, setMinutes] = useState(0);
+  const [customMin, setCustomMin] = useState("");
+  const [showNewTopic, setShowNewTopic] = useState(false);
+  const [newTopic, setNewTopic] = useState("");
+
+  const todaysEntries = data.entries.filter((e) => e.date === date).sort((a, b) => (a.id < b.id ? 1 : -1));
+  const todayTotal = todaysEntries.reduce((s, e) => s + e.minutes, 0);
+
+  const resetSelection = () => { setTag(null); setSubTag(null); setMinutes(0); setCustomMin(""); setShowNewTopic(false); setNewTopic(""); };
+  const canAdd = subject && tag && subTag && minutes > 0;
+
+  const handleAdd = () => {
+    if (!canAdd) return;
+    addEntry({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, date, subject, tag, subTag, minutes });
+    resetSelection();
+  };
+
+  const topics = (subject && data.revisionTopics[subject]) || [];
+
+  return (
+    <div>
+      <TodayVsYesterday data={data} />
+
+      <SectionCard>
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[11px] tracking-widest uppercase font-semibold" style={{ color: FAINT }}>Date</div>
+            <div className="text-lg font-bold" style={{ color: INK }}>{formatDateLabel(date)}</div>
+          </div>
+          <button onClick={() => setShowDate((s) => !s)} className="p-2 rounded-full" style={{ border: `1px solid ${RULE}` }}>
+            <IconPencil size={16} color={INK} />
+          </button>
+        </div>
+        {showDate && (
+          <input type="date" value={date} min="2026-07-01" max="2026-11-30"
+            onChange={(e) => { setDate(e.target.value); setShowDate(false); }}
+            className="mt-3 w-full rounded-lg px-3 py-2 text-sm" style={{ border: `1px solid ${RULE}` }} />
+        )}
+      </SectionCard>
+
+      {data.subjects.length === 0 ? (
+        <SectionCard>
+          <p className="text-sm mb-3" style={{ color: MUTED }}>
+            No subjects yet. Add the subjects you're studying in Settings first — after that you can just tap to select, no typing needed.
+          </p>
+          <button onClick={goToSettings} className="rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ backgroundColor: INK }}>
+            Go to Settings
+          </button>
+        </SectionCard>
+      ) : (
+        <>
+          <SectionCard eyebrow="Step 1" title="Pick a subject">
+            <div className="flex flex-wrap gap-2">
+              {data.subjects.map((s) => (
+                <Chip key={s} active={subject === s} dot color={getSubjectColor(data.subjects, s)}
+                  onClick={() => { setSubject(s); resetSelection(); }}>{s}</Chip>
+              ))}
+            </div>
+          </SectionCard>
+
+          {subject && (
+            <SectionCard eyebrow="Step 2" title="Pick a type">
+              <div className="flex gap-3">
+                <button onClick={() => { setTag("pyp"); setSubTag(null); }} className="flex-1 rounded-xl py-3 font-bold text-sm"
+                  style={{ backgroundColor: tag === "pyp" ? PYP_COLOR : "#fff", color: tag === "pyp" ? "#fff" : INK, border: `1px solid ${tag === "pyp" ? PYP_COLOR : RULE}` }}>PYP</button>
+                <button onClick={() => { setTag("revision"); setSubTag(null); }} className="flex-1 rounded-xl py-3 font-bold text-sm"
+                  style={{ backgroundColor: tag === "revision" ? REV_COLOR : "#fff", color: tag === "revision" ? "#fff" : INK, border: `1px solid ${tag === "revision" ? REV_COLOR : RULE}` }}>Revision</button>
+              </div>
+            </SectionCard>
+          )}
+
+          {tag === "pyp" && (
+            <SectionCard eyebrow="Step 3" title="Pick a paper">
+              <div className="flex flex-wrap gap-2">
+                {PAPER_TAGS.map((p) => <Chip key={p} active={subTag === p} onClick={() => setSubTag(p)} color={PYP_COLOR}>{p}</Chip>)}
+              </div>
+            </SectionCard>
+          )}
+
+          {tag === "revision" && (
+            <SectionCard eyebrow="Step 3" title="Pick a topic">
+              <div className="flex flex-wrap gap-2 mb-2">
+                {topics.map((t) => <Chip key={t} active={subTag === t} onClick={() => setSubTag(t)} color={REV_COLOR}>{t}</Chip>)}
+                <button onClick={() => setShowNewTopic((s) => !s)} className="px-3 py-1.5 rounded-full border text-sm font-medium flex items-center gap-1"
+                  style={{ borderColor: RULE, color: MUTED, borderStyle: "dashed" }}>
+                  <IconPlus size={14} /> New topic
+                </button>
+              </div>
+              {showNewTopic && (
+                <div className="flex gap-2 mt-2">
+                  <input value={newTopic} onChange={(e) => setNewTopic(e.target.value)} placeholder="Enter a new topic name"
+                    className="flex-1 rounded-lg px-3 py-2 text-sm" style={{ border: `1px solid ${RULE}` }} />
+                  <button onClick={() => { const t = newTopic.trim(); if (!t) return; addTopic(subject, t); setSubTag(t); setNewTopic(""); setShowNewTopic(false); }}
+                    className="rounded-lg px-3 text-sm font-semibold text-white" style={{ backgroundColor: REV_COLOR }}>Add</button>
+                </div>
+              )}
+            </SectionCard>
+          )}
+
+          {tag && subTag && (
+            <SectionCard eyebrow="Step 4" title="Duration">
+              <div className="flex flex-wrap gap-2 mb-3">
+                {DURATION_CHIPS.map((m) => (
+                  <Chip key={m} active={minutes === m} onClick={() => { setMinutes(m); setCustomMin(""); }}>
+                    {m < 60 ? `${m}m` : `${m / 60}h`}
+                  </Chip>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="number" min="1" placeholder="Custom minutes" value={customMin}
+                  onChange={(e) => { setCustomMin(e.target.value); const v = parseInt(e.target.value, 10); setMinutes(isNaN(v) ? 0 : v); }}
+                  className="flex-1 rounded-lg px-3 py-2 text-sm" style={{ border: `1px solid ${RULE}` }} />
+                <span className="text-sm" style={{ color: MUTED }}>min</span>
+              </div>
+            </SectionCard>
+          )}
+
+          <button disabled={!canAdd} onClick={handleAdd}
+            className="w-full rounded-xl py-3 font-bold text-sm text-white mb-4 flex items-center justify-center gap-2"
+            style={{ backgroundColor: canAdd ? INK : "#C9C9C9" }}>
+            <IconPlus size={18} /> Add entry
+          </button>
+        </>
+      )}
+
+      <SectionCard eyebrow={formatDateLabel(date)} title={`Logged today · ${formatMinutes(todayTotal)} total`}>
+        {todaysEntries.length === 0 ? (
+          <p className="text-sm" style={{ color: FAINT }}>No entries logged today</p>
+        ) : (
+          <div className="space-y-2">
+            {todaysEntries.map((e) => (
+              <div key={e.id} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ backgroundColor: PAPER }}>
+                <div className="text-sm flex items-center gap-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: getSubjectColor(data.subjects, e.subject) }} />
+                  <span className="font-semibold" style={{ color: INK }}>{e.subject}</span>
+                  <span style={{ color: MUTED }}>· {e.tag === "pyp" ? "PYP" : "Revision"} · {e.subTag}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium" style={{ color: MUTED }}>{formatMinutes(e.minutes)}</span>
+                  <button onClick={() => deleteEntry(e.id)}><IconTrash size={15} color={DANGER} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Daily Tab                                                              */
+/* ---------------------------------------------------------------------- */
+
+function DailyTab({ data, monthKey, setMonthKey }) {
+  const daysWithEntries = useMemo(() => {
+    const set = new Set(data.entries.filter((e) => e.date.startsWith(monthKey)).map((e) => e.date));
+    return Array.from(set).sort().reverse();
+  }, [data.entries, monthKey]);
+
+  const [selectedDay, setSelectedDay] = useState(daysWithEntries[0] || null);
+  useEffect(() => { setSelectedDay(daysWithEntries[0] || null); }, [monthKey]);
+
+  const dayEntries = data.entries.filter((e) => e.date === selectedDay);
+  const dayTotal = dayEntries.reduce((s, e) => s + e.minutes, 0);
+  const goal = data.goals.daily;
+
+  return (
+    <div>
+      <MonthChips monthKey={monthKey} setMonthKey={setMonthKey} />
+      <SectionCard eyebrow={monthLabel(monthKey)} title="Daily review">
+        {daysWithEntries.length === 0 ? (
+          <p className="text-sm" style={{ color: FAINT }}>No study logged this month yet</p>
+        ) : (
+          <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+            {daysWithEntries.map((d) => {
+              const total = data.entries.filter((e) => e.date === d).reduce((s, e) => s + e.minutes, 0);
+              const pct = Math.min(100, Math.round((total / goal) * 100));
+              return (
+                <button key={d} onClick={() => setSelectedDay(d)} className="w-full text-left rounded-lg px-3 py-2 flex items-center justify-between"
+                  style={{ backgroundColor: selectedDay === d ? "#F0F0F0" : PAPER, border: selectedDay === d ? `1px solid ${INK}` : "1px solid transparent" }}>
+                  <span className="text-sm font-medium" style={{ color: INK }}>{formatDateLabel(d)}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-16 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: RULE }}>
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: pct >= 100 ? PYP_COLOR : REV_COLOR }} />
+                    </div>
+                    <span className="text-xs w-14 text-right" style={{ color: MUTED }}>{formatMinutes(total)}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </SectionCard>
+
+      {selectedDay && (
+        <>
+          <SectionCard eyebrow={formatDateLabel(selectedDay)} title="Daily goal progress">
+            <div className="flex justify-center py-2"><GoalRing percent={(dayTotal / goal) * 100} minutesDone={dayTotal} minutesGoal={goal} /></div>
+          </SectionCard>
+          <SectionCard title="Subject breakdown">
+            <DrilldownPie entries={dayEntries} subjects={data.subjects} topicProficiency={data.topicProficiency} />
+          </SectionCard>
+          <SectionCard title="Entries">
+            <div className="space-y-2">
+              {dayEntries.map((e) => (
+                <div key={e.id} className="flex items-center justify-between text-sm">
+                  <span style={{ color: INK }}>{e.subject} · {e.tag === "pyp" ? "PYP" : "Revision"} · {e.subTag}</span>
+                  <span style={{ color: MUTED }}>{formatMinutes(e.minutes)}</span>
+                </div>
+              ))}
+            </div>
+          </SectionCard>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Weekly Tab                                                             */
+/* ---------------------------------------------------------------------- */
+
+function WeeklyTab({ data, monthKey, setMonthKey }) {
+  const weeks = useMemo(() => {
+    const monthEntries = data.entries.filter((e) => e.date.startsWith(monthKey));
+    const map = new Map();
+    for (const e of monthEntries) {
+      const wk = weekKeyOf(e.date);
+      if (!map.has(wk)) map.set(wk, []);
+      map.get(wk).push(e);
+    }
+    return Array.from(map.entries()).map(([wk, list]) => ({
+      key: wk, label: weekLabelOf(wk), entries: list, total: list.reduce((s, e) => s + e.minutes, 0),
+    })).sort((a, b) => (a.key < b.key ? 1 : -1));
+  }, [data.entries, monthKey]);
+
+  const [selectedWeek, setSelectedWeek] = useState(weeks[0]?.key || null);
+  useEffect(() => { setSelectedWeek(weeks[0]?.key || null); }, [monthKey]);
+
+  const week = weeks.find((w) => w.key === selectedWeek);
+  const goal = data.goals.weekly;
+
+  const dayBreakdown = useMemo(() => {
+    if (!week) return [];
+    const map = new Map();
+    for (const e of week.entries) { if (!map.has(e.date)) map.set(e.date, 0); map.set(e.date, map.get(e.date) + e.minutes); }
+    return Array.from(map.entries()).sort(([a], [b]) => (a < b ? -1 : 1));
+  }, [week]);
+
+  const subjectGoalRows = useMemo(() => {
+    if (!week) return [];
+    return data.subjects.filter((s) => (data.subjectWeeklyGoals[s] || 0) > 0).map((s) => {
+      const done = week.entries.filter((e) => e.subject === s).reduce((sum, e) => sum + e.minutes, 0);
+      const goalMin = data.subjectWeeklyGoals[s];
+      return { subject: s, done, goalMin, pct: Math.min(100, Math.round((done / goalMin) * 100)) };
+    });
+  }, [week, data.subjects, data.subjectWeeklyGoals]);
+
+  return (
+    <div>
+      <MonthChips monthKey={monthKey} setMonthKey={setMonthKey} />
+      <SectionCard eyebrow={monthLabel(monthKey)} title="Weekly review">
+        {weeks.length === 0 ? (
+          <p className="text-sm" style={{ color: FAINT }}>No study logged this month yet</p>
+        ) : (
+          <div className="space-y-1.5">
+            {weeks.map((w) => {
+              const pct = Math.min(100, Math.round((w.total / goal) * 100));
+              return (
+                <button key={w.key} onClick={() => setSelectedWeek(w.key)} className="w-full text-left rounded-lg px-3 py-2 flex items-center justify-between"
+                  style={{ backgroundColor: selectedWeek === w.key ? "#F0F0F0" : PAPER, border: selectedWeek === w.key ? `1px solid ${INK}` : "1px solid transparent" }}>
+                  <span className="text-sm font-medium" style={{ color: INK }}>{w.label}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-16 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: RULE }}>
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: pct >= 100 ? PYP_COLOR : REV_COLOR }} />
+                    </div>
+                    <span className="text-xs w-14 text-right" style={{ color: MUTED }}>{formatMinutes(w.total)}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </SectionCard>
+
+      {week && (
+        <>
+          <SectionCard eyebrow={week.label} title="Weekly goal progress">
+            <div className="flex justify-center py-2"><GoalRing percent={(week.total / goal) * 100} minutesDone={week.total} minutesGoal={goal} /></div>
+          </SectionCard>
+
+          {subjectGoalRows.length > 0 && (
+            <SectionCard eyebrow={week.label} title="Subject goals this week">
+              <div className="space-y-3">
+                {subjectGoalRows.map((r) => {
+                  const color = getSubjectColor(data.subjects, r.subject);
+                  return (
+                    <div key={r.subject}>
+                      <div className="flex items-center justify-between text-sm mb-1">
+                        <span className="flex items-center gap-1.5" style={{ color: INK }}>
+                          <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />{r.subject}
+                        </span>
+                        <span style={{ color: MUTED }}>{formatMinutes(r.done)} / {formatMinutes(r.goalMin)} · {r.pct}%</span>
+                      </div>
+                      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: RULE }}>
+                        <div className="h-full rounded-full" style={{ width: `${r.pct}%`, backgroundColor: color }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </SectionCard>
+          )}
+
+          <SectionCard title="Subject breakdown">
+            <DrilldownPie entries={week.entries} subjects={data.subjects} topicProficiency={data.topicProficiency} />
+          </SectionCard>
+          <SectionCard title="Daily breakdown">
+            <div className="space-y-1.5">
+              {dayBreakdown.map(([d, mins]) => (
+                <div key={d} className="flex items-center justify-between text-sm">
+                  <span style={{ color: INK }}>{formatDateLabel(d)}</span>
+                  <span style={{ color: MUTED }}>{formatMinutes(mins)}</span>
+                </div>
+              ))}
+            </div>
+          </SectionCard>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Monthly Tab                                                            */
+/* ---------------------------------------------------------------------- */
+
+function MonthlyTab({ data, monthKey, setMonthKey }) {
+  const monthEntries = data.entries.filter((e) => e.date.startsWith(monthKey));
+  const total = monthEntries.reduce((s, e) => s + e.minutes, 0);
+  const goal = data.goals.monthly;
+
+  const weeks = useMemo(() => {
+    const map = new Map();
+    for (const e of monthEntries) { const wk = weekKeyOf(e.date); if (!map.has(wk)) map.set(wk, 0); map.set(wk, map.get(wk) + e.minutes); }
+    return Array.from(map.entries()).map(([wk, mins]) => ({ key: wk, label: weekLabelOf(wk), mins })).sort((a, b) => (a.key < b.key ? -1 : 1));
+  }, [monthEntries]);
+
+  const maxWeek = Math.max(1, ...weeks.map((w) => w.mins));
+
+  return (
+    <div>
+      <MonthChips monthKey={monthKey} setMonthKey={setMonthKey} />
+      <SectionCard eyebrow={monthLabel(monthKey)} title="Monthly goal progress">
+        <div className="flex justify-center py-2"><GoalRing percent={(total / goal) * 100} minutesDone={total} minutesGoal={goal} /></div>
+      </SectionCard>
+      <SectionCard title="Subject breakdown">
+        <DrilldownPie entries={monthEntries} subjects={data.subjects} topicProficiency={data.topicProficiency} />
+      </SectionCard>
+      {weeks.length > 0 && (
+        <SectionCard title="Weekly breakdown">
+          <div className="space-y-2">
+            {weeks.map((w) => (
+              <div key={w.key}>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span style={{ color: INK }}>{w.label}</span>
+                  <span style={{ color: MUTED }}>{formatMinutes(w.mins)}</span>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: RULE }}>
+                  <div className="h-full rounded-full" style={{ width: `${(w.mins / maxWeek) * 100}%`, backgroundColor: PYP_COLOR }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Notes Tab                                                              */
+/* ---------------------------------------------------------------------- */
+
+function TopicProficiencyChart({ subject, data }) {
+  const topics = data.revisionTopics[subject] || [];
+  const subjectColor = getSubjectColor(data.subjects, subject);
+
+  const chartData = topics.map((t) => {
+    const minutes = data.entries.filter((e) => e.subject === subject && e.tag === "revision" && e.subTag === t).reduce((s, e) => s + e.minutes, 0);
+    const rank = (data.topicProficiency[subject] || {})[t];
+    return { name: t, minutes, rank };
+  }).sort((a, b) => (a.rank || 99) - (b.rank || 99));
+
+  if (topics.length === 0) {
+    return <p className="text-sm" style={{ color: FAINT }}>Add revision topics for {subject} in Settings to rank them here.</p>;
+  }
+
+  return (
+    <div>
+      <ResponsiveContainer width="100%" height={Math.max(120, chartData.length * 42)}>
+        <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 46, left: 0, bottom: 4 }}>
+          <XAxis type="number" hide />
+          <YAxis type="category" dataKey="name" width={92} tick={{ fontSize: 11, fill: INK }} axisLine={false} tickLine={false} />
+          <Bar dataKey="minutes" radius={[0, 6, 6, 0]} barSize={16}>
+            {chartData.map((d, i) => <Cell key={i} fill={d.rank ? tint(subjectColor, ((d.rank - 1) / 9) * 0.75) : RULE} />)}
+            <LabelList dataKey="rank" position="right" formatter={(r) => (r ? `Rank ${r}` : "—")} style={{ fontSize: 10, fill: MUTED }} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="space-y-1 mt-2">
+        {chartData.map((d) => (
+          <div key={d.name} className="flex items-center justify-between text-xs">
+            <span style={{ color: INK }}>{d.name}</span>
+            <span style={{ color: MUTED }}>{formatMinutes(d.minutes)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NotesTab({ data, setNote }) {
+  const [subject, setSubject] = useState(data.subjects[0] || null);
+  const [text, setText] = useState(subject ? data.notes[subject] || "" : "");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => { setText(subject ? data.notes[subject] || "" : ""); setSaved(false); }, [subject]);
+
+  const rankedSubjects = useMemo(() => {
+    return [...data.subjects].sort((a, b) => (data.subjectProficiency[a] || 99) - (data.subjectProficiency[b] || 99));
+  }, [data.subjects, data.subjectProficiency]);
+
+  if (data.subjects.length === 0) {
+    return <SectionCard><p className="text-sm" style={{ color: MUTED }}>Add a subject in Settings first, then you can jot down your revision approach for it here.</p></SectionCard>;
+  }
+
+  return (
+    <div>
+      <SectionCard eyebrow="Overview" title="Subject proficiency ranking">
+        <div className="space-y-2">
+          {rankedSubjects.map((s) => {
+            const rank = data.subjectProficiency[s];
+            const color = getSubjectColor(data.subjects, s);
+            return (
+              <div key={s} className="flex items-center justify-between text-sm">
+                <span className="flex items-center gap-2">
+                  <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
+                  <span style={{ color: INK }}>{s}</span>
+                </span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: PAPER, color: MUTED, border: `1px solid ${RULE}` }}>
+                  {rank ? `Rank ${rank}` : "Not set"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-[11px] mt-2" style={{ color: FAINT }}>Edit ranks in Settings — 1 is strongest, 10 is weakest.</p>
+      </SectionCard>
+
+      <SectionCard eyebrow="Revision notes" title="Pick a subject">
+        <div className="flex flex-wrap gap-2">
+          {data.subjects.map((s) => (
+            <Chip key={s} active={subject === s} dot color={getSubjectColor(data.subjects, s)} onClick={() => setSubject(s)}>{s}</Chip>
+          ))}
+        </div>
+      </SectionCard>
+
+      {subject && (
+        <>
+          <SectionCard eyebrow={subject} title="Revision approach / notes">
+            <textarea value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }}
+              placeholder={`Write your revision approach for ${subject} — common mistakes, focus areas, next steps…`}
+              rows={8} className="w-full rounded-lg px-3 py-2 text-sm leading-relaxed" style={{ border: `1px solid ${RULE}`, fontFamily: "inherit" }} />
+            <div className="flex items-center justify-between mt-2">
+              <span className="text-xs" style={{ color: saved ? INK : FAINT }}>{saved ? "Saved" : "Unsaved"}</span>
+              <button onClick={() => { setNote(subject, text); setSaved(true); }} className="rounded-full px-4 py-1.5 text-sm font-semibold text-white" style={{ backgroundColor: INK }}>Save notes</button>
+            </div>
+          </SectionCard>
+          <SectionCard eyebrow={subject} title="Topic proficiency">
+            <TopicProficiencyChart subject={subject} data={data} />
+          </SectionCard>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Settings Tab                                                          */
+/* ---------------------------------------------------------------------- */
+
+function SettingsTab({
+  data, addSubject, removeSubject, addTopic, removeTopic,
+  setGoal, resetAll, setSubjectProficiency, setTopicProficiency, setSubjectWeeklyGoal, replaceAllData,
+}) {
+  const [newSubject, setNewSubject] = useState("");
+  const [topicSubject, setTopicSubject] = useState(data.subjects[0] || null);
+  const [newTopic, setNewTopic] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [importMsg, setImportMsg] = useState("");
+
+  const goalHours = {
+    daily: (data.goals.daily / 60).toString(),
+    weekly: (data.goals.weekly / 60).toString(),
+    monthly: (data.goals.monthly / 60).toString(),
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `study-log-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (file) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        replaceAllData({ ...defaultData(), ...parsed });
+        setImportMsg("Backup restored");
+      } catch (e) {
+        setImportMsg("Could not read that file");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div>
+      <SectionCard eyebrow="Settings" title="Subjects & proficiency">
+        <div className="space-y-2 mb-3">
+          {data.subjects.map((s) => (
+            <div key={s} className="flex items-center gap-2">
+              <span className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: getSubjectColor(data.subjects, s) }} />
+              <span className="flex-1 text-sm" style={{ color: INK }}>{s}</span>
+              <RankSelect value={data.subjectProficiency[s]} onChange={(v) => setSubjectProficiency(s, v)} />
+              <button onClick={() => removeSubject(s)}><IconX size={14} color={DANGER} /></button>
+            </div>
+          ))}
+          {data.subjects.length === 0 && <span className="text-sm" style={{ color: FAINT }}>No subjects yet</span>}
+        </div>
+        <div className="flex gap-2">
+          <input value={newSubject} onChange={(e) => setNewSubject(e.target.value)} placeholder="Enter a subject, e.g. Math"
+            className="flex-1 rounded-lg px-3 py-2 text-sm" style={{ border: `1px solid ${RULE}` }} />
+          <button onClick={() => { const s = newSubject.trim(); if (!s) return; addSubject(s); setNewSubject(""); if (!topicSubject) setTopicSubject(s); }}
+            className="rounded-lg px-3 text-sm font-semibold text-white" style={{ backgroundColor: INK }}>Add</button>
+        </div>
+      </SectionCard>
+
+      <SectionCard eyebrow="Settings" title="Revision topics & proficiency">
+        {data.subjects.length === 0 ? (
+          <p className="text-sm" style={{ color: FAINT }}>Add a subject first</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {data.subjects.map((s) => (
+                <Chip key={s} active={topicSubject === s} dot color={getSubjectColor(data.subjects, s)} onClick={() => setTopicSubject(s)}>{s}</Chip>
+              ))}
+            </div>
+            {topicSubject && (
+              <>
+                <div className="space-y-2 mb-3">
+                  {(data.revisionTopics[topicSubject] || []).map((t) => (
+                    <div key={t} className="flex items-center gap-2">
+                      <span className="flex-1 text-sm" style={{ color: INK }}>{t}</span>
+                      <RankSelect value={(data.topicProficiency[topicSubject] || {})[t]} onChange={(v) => setTopicProficiency(topicSubject, t, v)} />
+                      <button onClick={() => removeTopic(topicSubject, t)}><IconX size={14} color={DANGER} /></button>
+                    </div>
+                  ))}
+                  {(data.revisionTopics[topicSubject] || []).length === 0 && (
+                    <span className="text-sm" style={{ color: FAINT }}>No revision topics for {topicSubject} yet</span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input value={newTopic} onChange={(e) => setNewTopic(e.target.value)} placeholder={`Add a topic for ${topicSubject}`}
+                    className="flex-1 rounded-lg px-3 py-2 text-sm" style={{ border: `1px solid ${RULE}` }} />
+                  <button onClick={() => { const t = newTopic.trim(); if (!t) return; addTopic(topicSubject, t); setNewTopic(""); }}
+                    className="rounded-lg px-3 text-sm font-semibold text-white" style={{ backgroundColor: REV_COLOR }}>Add</button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </SectionCard>
+
+      <SectionCard eyebrow="Settings" title="Overall goals (hours)">
+        {[{ key: "daily", label: "Daily goal" }, { key: "weekly", label: "Weekly goal" }, { key: "monthly", label: "Monthly goal" }].map((g) => (
+          <div key={g.key} className="flex items-center justify-between mb-2">
+            <span className="text-sm" style={{ color: INK }}>{g.label}</span>
+            <input type="number" min="0" step="0.5" value={goalHours[g.key]}
+              onChange={(e) => { const v = parseFloat(e.target.value); setGoal(g.key, isNaN(v) ? 0 : Math.round(v * 60)); }}
+              className="w-24 rounded-lg px-3 py-1.5 text-sm text-right" style={{ border: `1px solid ${RULE}` }} />
+          </div>
+        ))}
+      </SectionCard>
+
+      <SectionCard eyebrow="Settings" title="Weekly subject goals (hours)">
+        {data.subjects.length === 0 ? (
+          <p className="text-sm" style={{ color: FAINT }}>Add a subject first</p>
+        ) : (
+          data.subjects.map((s) => (
+            <div key={s} className="flex items-center justify-between mb-2">
+              <span className="text-sm flex items-center gap-2" style={{ color: INK }}>
+                <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: getSubjectColor(data.subjects, s) }} />{s}
+              </span>
+              <input type="number" min="0" step="0.5" value={((data.subjectWeeklyGoals[s] || 0) / 60).toString()}
+                onChange={(e) => { const v = parseFloat(e.target.value); setSubjectWeeklyGoal(s, isNaN(v) ? 0 : Math.round(v * 60)); }}
+                className="w-24 rounded-lg px-3 py-1.5 text-sm text-right" style={{ border: `1px solid ${RULE}` }} />
+            </div>
+          ))
+        )}
+      </SectionCard>
+
+      <SectionCard eyebrow="Backup" title="Save or restore your data">
+        <p className="text-xs mb-3" style={{ color: MUTED }}>
+          Your data lives only on this device. Export a backup file now and then in case you clear browser data or switch phones.
+        </p>
+        <div className="flex gap-2 mb-2">
+          <button onClick={handleExport} className="flex-1 rounded-lg py-2 text-sm font-semibold flex items-center justify-center gap-2"
+            style={{ border: `1px solid ${INK}`, color: INK }}>
+            <IconDownload size={15} /> Export backup
+          </button>
+          <label className="flex-1 rounded-lg py-2 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            style={{ border: `1px solid ${RULE}`, color: INK }}>
+            <IconUpload size={15} /> Import backup
+            <input type="file" accept="application/json" className="hidden" onChange={(e) => { if (e.target.files[0]) handleImport(e.target.files[0]); }} />
+          </label>
+        </div>
+        {importMsg && <div className="text-xs" style={{ color: MUTED }}>{importMsg}</div>}
+      </SectionCard>
+
+      <SectionCard eyebrow="Danger zone" title="Data">
+        {!confirmReset ? (
+          <button onClick={() => setConfirmReset(true)} className="rounded-full px-4 py-2 text-sm font-semibold" style={{ border: `1px solid ${INK}`, color: INK }}>
+            Clear all data
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm" style={{ color: INK }}>Clear everything? This cannot be undone.</span>
+            <button onClick={() => { resetAll(); setConfirmReset(false); }} className="rounded-full px-3 py-1.5 text-xs font-semibold text-white" style={{ backgroundColor: INK }}>Confirm</button>
+            <button onClick={() => setConfirmReset(false)} className="rounded-full px-3 py-1.5 text-xs font-semibold" style={{ border: `1px solid ${RULE}`, color: INK }}>Cancel</button>
+          </div>
+        )}
+      </SectionCard>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* App                                                                    */
+/* ---------------------------------------------------------------------- */
+
+const TABS = [
+  { key: "log", label: "Log", Icon: IconBook },
+  { key: "daily", label: "Daily", Icon: IconCalendar },
+  { key: "weekly", label: "Weekly", Icon: IconCalendar },
+  { key: "monthly", label: "Monthly", Icon: IconCalendar },
+  { key: "notes", label: "Notes", Icon: IconNotebook },
+  { key: "settings", label: "Settings", Icon: IconSettings },
+];
+
+function App() {
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [tab, setTab] = useState("log");
+  const [monthKey, setMonthKey] = useState(currentMonthKeyInRange());
+
+  useEffect(() => { setData(loadData()); }, []);
+
+  const persist = (next) => { const ok = saveData(next); setLoadError(!ok); };
+  const updateData = (updater) => {
+    setData((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      persist(next);
+      return next;
+    });
+  };
+
+  const addSubject = (name) => updateData((prev) => (prev.subjects.includes(name) ? prev : { ...prev, subjects: [...prev.subjects, name] }));
+
+  const removeSubject = (name) => updateData((prev) => {
+    const { [name]: _t, ...restTopics } = prev.revisionTopics;
+    const { [name]: _p, ...restSubjProf } = prev.subjectProficiency;
+    const { [name]: _tp, ...restTopicProf } = prev.topicProficiency;
+    const { [name]: _g, ...restGoals } = prev.subjectWeeklyGoals;
+    const { [name]: _n, ...restNotes } = prev.notes;
+    return {
+      ...prev, subjects: prev.subjects.filter((s) => s !== name), revisionTopics: restTopics,
+      subjectProficiency: restSubjProf, topicProficiency: restTopicProf, subjectWeeklyGoals: restGoals, notes: restNotes,
+    };
+  });
+
+  const addTopic = (subject, topic) => updateData((prev) => {
+    const topics = prev.revisionTopics[subject] || [];
+    if (topics.includes(topic)) return prev;
+    return { ...prev, revisionTopics: { ...prev.revisionTopics, [subject]: [...topics, topic] } };
+  });
+
+  const removeTopic = (subject, topic) => updateData((prev) => {
+    const topics = (prev.revisionTopics[subject] || []).filter((t) => t !== topic);
+    const subjTopicProf = { ...(prev.topicProficiency[subject] || {}) };
+    delete subjTopicProf[topic];
+    return { ...prev, revisionTopics: { ...prev.revisionTopics, [subject]: topics }, topicProficiency: { ...prev.topicProficiency, [subject]: subjTopicProf } };
+  });
+
+  const addEntry = (entry) => updateData((prev) => ({ ...prev, entries: [...prev.entries, entry] }));
+  const deleteEntry = (id) => updateData((prev) => ({ ...prev, entries: prev.entries.filter((e) => e.id !== id) }));
+  const setGoal = (period, minutes) => updateData((prev) => ({ ...prev, goals: { ...prev.goals, [period]: minutes } }));
+  const setNote = (subject, text) => updateData((prev) => ({ ...prev, notes: { ...prev.notes, [subject]: text } }));
+  const setSubjectProficiency = (subject, rank) => updateData((prev) => ({ ...prev, subjectProficiency: { ...prev.subjectProficiency, [subject]: rank } }));
+  const setTopicProficiency = (subject, topic, rank) => updateData((prev) => ({
+    ...prev, topicProficiency: { ...prev.topicProficiency, [subject]: { ...(prev.topicProficiency[subject] || {}), [topic]: rank } },
+  }));
+  const setSubjectWeeklyGoal = (subject, minutes) => updateData((prev) => ({ ...prev, subjectWeeklyGoals: { ...prev.subjectWeeklyGoals, [subject]: minutes } }));
+  const resetAll = () => updateData(() => defaultData());
+  const replaceAllData = (next) => updateData(() => next);
+
+  if (!data) {
+    return <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: PAPER }}><div className="text-sm" style={{ color: MUTED }}>Loading your study log…</div></div>;
+  }
+
+  const allTotal = data.entries.reduce((s, e) => s + e.minutes, 0);
+
+  const tabContent = (
+    <>
+      {tab === "log" && <LogTab data={data} addEntry={addEntry} deleteEntry={deleteEntry} addTopic={addTopic} goToSettings={() => setTab("settings")} />}
+      {tab === "daily" && <DailyTab data={data} monthKey={monthKey} setMonthKey={setMonthKey} />}
+      {tab === "weekly" && <WeeklyTab data={data} monthKey={monthKey} setMonthKey={setMonthKey} />}
+      {tab === "monthly" && <MonthlyTab data={data} monthKey={monthKey} setMonthKey={setMonthKey} />}
+      {tab === "notes" && <NotesTab data={data} setNote={setNote} />}
+      {tab === "settings" && (
+        <SettingsTab data={data} addSubject={addSubject} removeSubject={removeSubject} addTopic={addTopic} removeTopic={removeTopic}
+          setGoal={setGoal} resetAll={resetAll} setSubjectProficiency={setSubjectProficiency}
+          setTopicProficiency={setTopicProficiency} setSubjectWeeklyGoal={setSubjectWeeklyGoal} replaceAllData={replaceAllData} />
+      )}
+    </>
+  );
+
+  return (
+    <div className="min-h-screen md:flex" style={{
+      backgroundColor: PAPER,
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    }}>
+      {/* Sidebar — iPad / desktop only */}
+      <div className="hidden md:flex md:flex-col md:w-56 md:flex-shrink-0 md:h-screen md:sticky md:top-0 px-5 py-6"
+        style={{ borderRight: `1px solid ${RULE}` }}>
+        <div className="mb-8">
+          <div className="text-[11px] tracking-widest uppercase font-semibold" style={{ color: FAINT }}>Jul – Nov 2026</div>
+          <h1 className="text-xl font-bold" style={{ color: INK }}>Study Log</h1>
+          <div className="mt-4 text-[11px]" style={{ color: FAINT }}>Total logged</div>
+          <div className="text-base font-bold" style={{ color: INK }}>{formatMinutes(allTotal)}</div>
+        </div>
+        <nav className="flex flex-col gap-1">
+          {TABS.map((t) => {
+            const active = tab === t.key;
+            const Icon = t.Icon;
+            return (
+              <button key={t.key} onClick={() => setTab(t.key)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-left transition-colors"
+                style={{ backgroundColor: active ? INK : "transparent", color: active ? "#fff" : INK }}>
+                <Icon size={18} color={active ? "#fff" : FAINT} />
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+        {loadError && <div className="text-xs mt-4" style={{ color: INK }}>Save failed — your device storage may be full</div>}
+      </div>
+
+      {/* Main content */}
+      <div className="flex-1 min-w-0 pb-20 md:pb-10">
+        {/* Mobile-only header */}
+        <div className="md:hidden sticky top-0 z-10 px-4 pt-5 pb-3" style={{ backgroundColor: PAPER, borderBottom: `1px solid ${RULE}` }}>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-[11px] tracking-widest uppercase font-semibold" style={{ color: FAINT }}>Jul – Nov 2026</div>
+              <h1 className="text-xl font-bold" style={{ color: INK }}>Study Log</h1>
+            </div>
+            <div className="text-right">
+              <div className="text-[11px]" style={{ color: FAINT }}>Total logged</div>
+              <div className="text-sm font-bold" style={{ color: INK }}>{formatMinutes(allTotal)}</div>
+            </div>
+          </div>
+          {loadError && <div className="text-xs mt-1" style={{ color: INK }}>Save failed — your device storage may be full</div>}
+        </div>
+
+        <div className="px-4 md:px-10 pt-4 md:pt-8 max-w-2xl mx-auto md:mx-0">
+          {tabContent}
+        </div>
+
+        {/* Mobile-only bottom nav */}
+        <div className="md:hidden fixed bottom-0 left-0 right-0 flex items-center justify-around py-2"
+          style={{ backgroundColor: "#FFFFFF", borderTop: `1px solid ${RULE}`, paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}>
+          {TABS.map((t) => {
+            const active = tab === t.key;
+            const Icon = t.Icon;
+            return (
+              <button key={t.key} onClick={() => setTab(t.key)} className="flex flex-col items-center gap-0.5 px-2 py-1">
+                <Icon size={20} color={active ? INK : FAINT} />
+                <span className="text-[10px] font-medium" style={{ color: active ? INK : FAINT }}>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<script>
+  // Enables offline use once the app has been opened at least once with a connection.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("service-worker.js").catch((e) => console.warn("SW failed", e));
+    });
+  }
+</script>
+</body>
+</html>
